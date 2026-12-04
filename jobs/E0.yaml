@@ -1,0 +1,60 @@
+# Environment and evaluation-chain checks: weight lineage of a trained checkpoint, benchmark
+# sample counts, vanilla LLaVA-1.5-7B through the evaluation chain, latency, and a 50-step
+# training smoke test. No table of the paper is built from these jobs; provenance_7b checks the
+# statement on the starting weights in Appendix A.1.
+#   python scripts/revision/run_queue.py jobs/E0.yaml --gpus 0-7 \
+#       --set prov_ckpt=<a 7B LLaVA-1.5 checkpoint trained with this code>
+# prov_ckpt only settles which weights the frozen layers started from. It must hold the weights
+# and training_config.json (if it only has checkpoint-N/ subdirectories, point at the last one).
+# Without it, provenance_7b refuses to start and the other jobs still run.
+experiment: E0
+vars:
+  prov_ckpt: REQUIRED
+defaults:
+  gpus: 1
+  min_free_gb: 30
+jobs:
+  - name: provenance_7b
+    gpus: 0
+    cmd: >
+      python scripts/revision/check_weight_provenance.py
+      --checkpoint {prov_ckpt} --out {out}/provenance.json
+      --vicuna ${MODEL_ROOT}/reference/vicuna-7b-v1.5
+      --projector ${MODEL_ROOT}/reference/llava-v1.5-7b-pretrain/mm_projector.bin
+
+  # Benchmark sample counts against the counts behind the paper's numbers. Fails on a
+  # mismatch; nothing depends on it.
+  - name: assets_verify
+    gpus: 0
+    cmd: >
+      python scripts/revision/download_assets.py --verify --out {out}/assets.json
+
+  # Evaluation-chain check: vanilla LLaVA-1.5-7B through the same chain as every other row
+  # (compare with the vanilla row of Table 1).
+  - name: reeval_vanilla7b
+    cmd: >
+      python scripts/revision/eval_lmms.py --checkpoint none
+      --tasks eight --out {out}
+
+  # Latency needs an otherwise idle GPU: min_free_gb asks for most of the card's memory.
+  - name: latency_vanilla7b
+    min_free_gb: 70
+    cmd: >
+      python scripts/revision/bench_latency.py --vanilla --base_model llava-1.5-7b-hf
+      --batch 1 --n_txt 128 --out {out}/latency.json
+
+  - name: latency_lf7b
+    min_free_gb: 70
+    after: [latency_vanilla7b]
+    cmd: >
+      python scripts/revision/bench_latency.py
+      --config configs/method/token_diversion_x3_fusion.yaml
+      --batch 1 --n_txt 128 --out {out}/latency.json
+
+  # 50-step training smoke test: the loss should fall.
+  - name: smoke_train_lf7b
+    min_free_gb: 60
+    cmd: >
+      python scripts/train.py --config configs/method/token_diversion_x3_fusion.yaml
+      seed=1 training.max_steps=50 training.save_strategy=no
+      training.output_subdir=revision/E0/smoke_train_lf7b

@@ -1,0 +1,22 @@
+{
+  "description": "Values quoted in the paper's implementation appendix that were read from training and start-up logs. The logs themselves are not published.",
+  "trainer_reported": {
+    "E9/train_seed1": {
+      "train_runtime_s": 89272.615,
+      "optimizer_steps": 156153
+    },
+    "E9/train_seed2": {
+      "train_runtime_s": 89350.8424,
+      "optimizer_steps": 156153
+    },
+    "E6/train": {
+      "train_runtime_s": 48545.2779,
+      "optimizer_steps": 156153
+    }
+  },
+  "loader": {
+    "text_only_excluded": 40688,
+    "retained": 624610
+  },
+  "trainable_params_default_7b_branch": 202383360
+}

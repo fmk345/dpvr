@@ -1,0 +1,9 @@
+# Copy to configs/paths.yaml and fill in for your machine.
+# Values here override the environment variables of .env.
+# paths.yaml is ignored by git so each machine keeps its own.
+
+data_root: /path/to/datasets
+model_root: /path/to/models
+ckpt_root: /path/to/checkpoints
+# Optional: Hugging Face endpoint. Leave it out to use https://huggingface.co.
+# hf_endpoint: https://your-endpoint.example

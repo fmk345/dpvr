@@ -1,0 +1,52 @@
+# DPVR-LF on Qwen2.5-VL-7B-Instruct (second backbone).
+# Same recipe as the 7B LLaVA run: frozen backbone, one trainable side-branch
+# layer, last layer fuses (K=1), LLaVA-665k for one epoch, lr 1e-4, effective
+# batch 4. Run on 4 GPUs x 1 sample (jobs/E6.yaml) instead of 1 GPU x 4.
+#
+# split_layer below is 16, the 18/32 depth ratio of the 7B LLaVA run applied to 28 layers.
+# The run reported in the paper (Table 4) uses split_layer=22; reproduce it with
+#   python scripts/revision/run_queue.py jobs/E6.yaml --gpus 0-7 --set split=22
+# or, without the queue (4 processes, one sample each),
+#   torchrun --standalone --nproc_per_node 4 scripts/train.py \
+#       --config configs/method/token_diversion_x3_fusion_qwen25vl.yaml \
+#       method.split_layer=22 training.output_subdir=revision/E6/qwen25vl_lf_s22
+
+defaults:
+  - _base.yaml
+
+model:
+  base_model: Qwen2.5-VL-7B-Instruct
+  llama_subdir: ~
+  vision_tower_subdir: ~
+  projector_subdir: ~
+  attn_implementation: sdpa
+  # Same image budget as lmms-eval's qwen2_5_vl handler (its defaults), so
+  # training and evaluation see the same token counts per image.
+  processor_kwargs:
+    min_pixels: 200704     # 256 * 28 * 28
+    max_pixels: 1605632    # 2048 * 28 * 28
+
+method:
+  name: token_diversion_x3_fusion_qwen25vl
+  split_layer: 16
+  vision_depth: 1
+  fusion_count: 1
+  freeze_strategy: all_but_single
+  branch_init: random
+
+data:
+  collator: qwen2_5_vl
+  max_length: 4096
+  subset_fraction: 1.00
+
+training:
+  output_subdir: revision/E6/qwen25vl_lf_s16   # follows split_layer; set both together
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 1
+  learning_rate: 1.0e-4
+  num_train_epochs: 1
+  warmup_ratio: 0.03
+  lr_scheduler_type: cosine
+
+# The backbone's own chat template (system prompt "You are a helpful assistant.").
+chat_template: ~

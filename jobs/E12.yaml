@@ -1,0 +1,44 @@
+# Re-evaluation of the legacy checkpoints (7B LoRA and DPVR-PC, 13B DPVR-PC, 13B DPVR-LF s=24)
+# on the same evaluation chain as every other row: lmms-eval 0.5.0, use_cache=False, full
+# SEED-Bench. Feeds Table 1 (LoRA and PC rows) and Table 3 (PC s=28 and LF s=24).
+# The checkpoints are not distributed with this repository. Place the run directories at the
+# paths used in the commands below, all under ${CKPT_ROOT}/legacy/; scripts/revision/find_ckpt.py
+# picks the checkpoint inside each one (the final save, else the largest checkpoint-N). A run
+# that is absent makes its job fail and the others still run.
+#   python scripts/revision/run_queue.py jobs/E12.yaml --gpus 0-2
+experiment: E12
+vars:
+  legacy: ${CKPT_ROOT}/legacy
+defaults:
+  gpus: 1
+  min_free_gb: 40
+jobs:
+  # Table 1, DPVR-PC (7B, s=18).
+  - name: pc7b_s18
+    cmd: >
+      ck=$(python scripts/revision/find_ckpt.py {legacy}/token_diversion/llava665k_split18_d1) &&
+      python scripts/revision/eval_lmms.py --checkpoint "$ck" --tasks eight --out {out}
+
+  # Table 1, LoRA row.
+  - name: lora7b
+    cmd: >
+      ck=$(python scripts/revision/find_ckpt.py {legacy}/lora) &&
+      python scripts/revision/eval_lmms.py --checkpoint "$ck" --tasks eight --out {out}
+
+  # Table 3, 13B DPVR-PC s=28.
+  - name: pc13b_s28
+    min_free_gb: 60
+    cmd: >
+      ck=$(python scripts/revision/find_ckpt.py {legacy}/token_diversion/llava665k_13b_split28_d1) &&
+      python scripts/revision/eval_lmms.py --checkpoint "$ck"
+      --base_model llava-1.5-13b-hf --tasks eight --out {out}
+
+  # Table 3, 13B DPVR-LF s=24 on trained weights. cache False is the reported run; cache True
+  # is a consistency check with the KV cache that no table uses.
+  - name: lf13b_s24_cache_{c}
+    matrix: {c: ["False", "True"]}
+    min_free_gb: 60
+    cmd: >
+      ck=$(python scripts/revision/find_ckpt.py {legacy}/lf_13b/llava665k_s24_d1) &&
+      python scripts/revision/eval_lmms.py --checkpoint "$ck"
+      --base_model llava-1.5-13b-hf --tasks eight --use_cache {c} --out {out}

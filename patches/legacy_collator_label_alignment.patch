@@ -1,0 +1,47 @@
+diff --git a/src/dpvr/data/__init__.py b/src/dpvr/data/__init__.py
+index a1a01bd..9d020f3 100644
+--- a/src/dpvr/data/__init__.py
++++ b/src/dpvr/data/__init__.py
+@@ -87,22 +87,8 @@ class LlavaDataCollator:
+         # where only the "ASSISTANT:" response contributes to the loss.
+         labels = torch.full_like(encoding["input_ids"], -100)
+         tokenizer = self.processor.tokenizer
+-        attn = encoding.get("attention_mask")
+-        if attn is None:
+-            attn = torch.ones_like(encoding["input_ids"])
+ 
+         for i, sample in enumerate(batch):
+-            # Offset of the first real token within the row: with left padding the pads
+-            # occupy the start of the row, so offset = pad length; with right padding
+-            # offset = 0. labels has the same shape as input_ids, so the write position
+-            # must include this offset. Otherwise the supervised window shifts left by
+-            # offset positions (left padding is the default of the LLaMA tokenizer) and
+-            # the supervision lands on the end of the prompt and on pad tokens.
+-            n_real = int(attn[i].sum())
+-            if n_real == 0:                     # the whole row is padding: no supervision
+-                continue
+-            offset = int((attn[i] != 0).nonzero().flatten()[0])
+-
+             cumulative = ""
+             for conv in sample.get("conversations", []):
+                 role = conv.get("from") or conv.get("role", "")
+@@ -120,8 +106,7 @@ class LlavaDataCollator:
+                                              return_tensors="pt").input_ids[0])
+                     n_img_a = answer_end.count("<image>")
+                     L_a = L_a_text + n_img_a * (self.image_patch_tokens - 1)
+-                    # After truncation the effective length is n_real (without padding), not the row width.
+-                    L_a = min(L_a, n_real)
++                    L_a = min(L_a, labels.shape[1])
+                     #
+                     # L_p: start position — subtract the answer-only token count from L_a.
+                     # Using (L_a - L_ans) instead of tokenizing the prefix avoids a
+@@ -131,8 +116,7 @@ class LlavaDataCollator:
+                     L_ans = len(tokenizer(f"{value}</s>", add_special_tokens=False,
+                                           return_tensors="pt").input_ids[0])
+                     L_p = max(0, L_a - L_ans)
+-                    labels[i, L_p + offset:L_a + offset] = \
+-                        encoding["input_ids"][i, L_p + offset:L_a + offset]
++                    labels[i, L_p:L_a] = encoding["input_ids"][i, L_p:L_a]
+                     cumulative = answer_end
+ 
+         encoding["labels"] = labels

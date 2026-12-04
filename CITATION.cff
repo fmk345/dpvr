@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper below."
+title: "DPVR: Dual-Path Vision Token Routing"
+type: software
+authors:
+  - family-names: "Liu"
+    given-names: "Siyuan"
+  - family-names: "Feng"
+    given-names: "Mingkuan"
+  - family-names: "Guo"
+    given-names: "Hengshan"
+  - family-names: "Wu"
+    given-names: "Jinyang"
+repository-code: "https://github.com/fmk345/dpvr"
+license: MIT
+keywords:
+  - multimodal language models
+  - visual layer skipping
+  - late fusion
+  - prefill efficiency
+  - depth allocation
+preferred-citation:
+  type: article
+  title: "Dual-Path Vision Token Routing: Decoupling Visual and Textual Depth in Multimodal Decoders"
+  authors:
+    - family-names: "Liu"
+      given-names: "Siyuan"
+    - family-names: "Feng"
+      given-names: "Mingkuan"
+    - family-names: "Guo"
+      given-names: "Hengshan"
+    - family-names: "Wu"
+      given-names: "Jinyang"
+  journal: "Pattern Recognition"
+  status: submitted
+  notes: "Under review at Pattern Recognition."

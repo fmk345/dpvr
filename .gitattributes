@@ -1,0 +1,2 @@
+# Result files are hashed byte for byte (see results/README.md); line endings must never be converted.
+results/** -text
